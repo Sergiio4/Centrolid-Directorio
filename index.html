@@ -1,23 +1,76 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Centrolid - Esquema Climatización</title>
-<style>
-html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-}
-iframe {
-    width: 100%;
-    height: 100%;
-    border: none;
-}
-</style>
+<head><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CENTROLID · Esquema de climatización del edificio C</title>
+  <style>
+    html, body { margin: 0; min-height: 100%; width: 100%; background: #151515; }
+    body { overflow-x: hidden; }
+    main { width: 100%; min-height: 100dvh; }
+    canvas { display: block; width: 100%; height: auto; margin: 0 auto; background: #fff; }
+    p.error { color: #fff; font: 16px/1.5 system-ui, sans-serif; margin: 2rem 1rem; }
+    @media print { html, body { background: white; } canvas { break-after: page; } }
+  </style>
 </head>
 <body>
-<iframe src="Centrolid_Esquema_Clima_edificio_C.pdf"></iframe>
+  <main id="plano" aria-label="Esquema de climatización del edificio C"></main>
+  <script type="module">
+    import * as pdfjsLib from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs';
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs';
+
+    const archivo = './Centrolid_Esquema_Clima_edificio_C.pdf';
+    const contenedor = document.getElementById('plano');
+    let documento;
+    let revision = 0;
+
+    async function mostrar() {
+      const estaRevision = ++revision;
+      try {
+        if (!documento) documento = await pdfjsLib.getDocument({ url: archivo }).promise;
+        if (estaRevision !== revision) return;
+
+        const lienzos = [];
+        const ancho = Math.max(1, document.documentElement.clientWidth);
+        const densidad = Math.min(window.devicePixelRatio || 1, 2);
+        for (let numero = 1; numero <= documento.numPages; numero++) {
+          const pagina = await documento.getPage(numero);
+          if (estaRevision !== revision) return;
+          const base = pagina.getViewport({ scale: 1 });
+          const escala = ancho / base.width;
+          const vista = pagina.getViewport({ scale: escala });
+          const lienzo = document.createElement('canvas');
+          lienzo.width = Math.max(1, Math.floor(vista.width * densidad));
+          lienzo.height = Math.max(1, Math.floor(vista.height * densidad));
+          lienzo.style.width = `${Math.floor(vista.width)}px`;
+          lienzo.style.height = `${Math.floor(vista.height)}px`;
+          const contexto = lienzo.getContext('2d', { alpha: false });
+          await pagina.render({
+            canvasContext: contexto,
+            viewport: vista,
+            transform: densidad !== 1 ? [densidad, 0, 0, densidad, 0, 0] : null
+          }).promise;
+          if (estaRevision !== revision) return;
+          lienzos.push(lienzo);
+        }
+        contenedor.replaceChildren(...lienzos);
+      } catch (error) {
+        console.error('Error al mostrar el plano:', error);
+        if (estaRevision !== revision) return;
+        const aviso = document.createElement('p');
+        aviso.className = 'error';
+        aviso.textContent = 'No se ha podido mostrar el plano. Comprueba que el PDF está publicado junto a index.html.';
+        contenedor.replaceChildren(aviso);
+      }
+    }
+
+    let temporizador;
+    window.addEventListener('resize', () => {
+      clearTimeout(temporizador);
+      temporizador = setTimeout(mostrar, 300);
+    });
+    mostrar();
+  </script>
 </body>
 </html>
